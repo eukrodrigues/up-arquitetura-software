@@ -53,4 +53,8 @@ public class Contato {
     public UUID getId() {
         return id;
     }
+
+    public String toString(){
+        return "Nome: " + nome + " | Telefone: " + telefone + " | E-mail: " + email + "\n";
+    }
 }

@@ -10,15 +10,21 @@ import java.util.UUID;
 public class ContatoRepository {
     private final Database db = Database.getInstance();
 
-    public Contato salvar(Contato c){
-        String sql = "INSERT INTO contato (id,nome,telefone,email,favorito) " +
-                "VALUES (?,?,?,?,?,?,?) ";
-        try (Connection conn = db.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
+    public Contato salvar(Contato c) {
+        final String sql = "MERGE INTO contato (id, nome, telefone, email, favorito) KEY(id) VALUES (?, ?, ?, ?, ?)";
+        try (Connection conn = db.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
             ps.setString(1, c.getId().toString());
             ps.setString(2, c.getNome());
             ps.setString(3, c.getTelefone());
-            if (c.getEmail() == null) ps.setNull(4, Types.VARCHAR); else ps.setString(4, c.getEmail());
-            ps.setBoolean(6, c.isFavorito());
+            if (c.getEmail() == null || c.getEmail().isEmpty()) {
+                ps.setNull(4, Types.VARCHAR);
+            } else {
+                ps.setString(4, c.getEmail());
+            }
+            ps.setBoolean(5, c.isFavorito());
+
             ps.executeUpdate();
             return c;
         } catch (SQLException e) {
@@ -27,9 +33,12 @@ public class ContatoRepository {
     }
 
     public List<Contato> findAll() {
-        String sql = "SELECT id,nome,telefone,email,favorito FROM contato";
+        final String sql = "SELECT id, nome, telefone, email, favorito FROM contato";
         List<Contato> out = new ArrayList<>();
-        try (Connection conn = db.getConnection(); PreparedStatement ps = conn.prepareStatement(sql); ResultSet rs = ps.executeQuery()) {
+        try (Connection conn = db.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+
             while (rs.next()) out.add(map(rs));
             return out;
         } catch (SQLException e) {
@@ -42,8 +51,7 @@ public class ContatoRepository {
         String nome = rs.getString("nome");
         String telefone = rs.getString("telefone");
         String email = rs.getString("email");
-        boolean favorito = (rs.getInt("favorite") == 1);
+        boolean favorito = rs.getBoolean("favorito"); // no H2 usamos BOOLEAN
         return new Contato(id, nome, telefone, email, favorito);
     }
-
 }

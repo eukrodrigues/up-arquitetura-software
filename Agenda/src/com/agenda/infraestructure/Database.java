@@ -1,28 +1,23 @@
 package com.agenda.infraestructure;
 
-import java.sql.Connection;
-import java.sql.DriverManager;
-import java.sql.SQLException;
-import java.sql.Statement;
+import java.sql.*;
 
 public class Database {
     private static final Database INSTANCE = new Database();
     public static Database getInstance() { return INSTANCE; }
 
     private final String url;
-    private final String user;
-    private final String password;
 
     private Database() {
-        this.url = getenv("DB_URL", "jdbc:mysql://localhost:3306/agenda?useSSL=false&serverTimezone=UTC");
-        this.user = getenv("DB_USER", "root");
-        this.password = getenv("DB_PASSWORD", "");
-        try { Class.forName("com.mysql.cj.jdbc.Driver"); } catch (ClassNotFoundException ignored) {}
+        // DB em arquivo na pasta do projeto; sem servidor
+        this.url = getenv("DB_URL", "jdbc:h2:file:./agenda;MODE=MySQL;DATABASE_TO_UPPER=false;AUTO_SERVER=TRUE");
+        try { Class.forName("org.h2.Driver"); }
+        catch (ClassNotFoundException e) { throw new RuntimeException("Driver H2 não encontrado no classpath", e); }
         init();
     }
 
     public Connection getConnection() throws SQLException {
-        return DriverManager.getConnection(url, user, password);
+        return DriverManager.getConnection(url);
     }
 
     // Cria a tabela se não existir (idempotente)
@@ -32,8 +27,8 @@ public class Database {
                 "nome VARCHAR(100) NOT NULL, " +
                 "telefone VARCHAR(20) NOT NULL, " +
                 "email VARCHAR(100), " +
-                "favorito NUMBER NOT NULL DEFAULT 0"+
-                ") ENGINE=InnoDB";
+                "favorito BOOLEAN NOT NULL DEFAULT FALSE" +
+                ");";
         try (Connection c = getConnection(); Statement st = c.createStatement()) {
             st.executeUpdate(ddl);
         } catch (SQLException e) {
